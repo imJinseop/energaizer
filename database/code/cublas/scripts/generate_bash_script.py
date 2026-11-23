@@ -76,12 +76,12 @@ fi\n
             
         if args.lock_gpu_clock:
             f.write('''\
-echo ${{SUDO_PWD}} | sudo -S nvidia-smi -i {} -lgc {},{}\n
+nvidia-smi -i {} -lgc {},{}\n
 '''.format(args.cuda_device, args.gpu_clock_freq, args.gpu_clock_freq))
             
         if args.set_power_limit:
             f.write('''\
-echo ${{SUDO_PWD}} | sudo -S nvidia-smi -i {} -pl {}\n
+nvidia-smi -i {} -pl {}\n
 '''.format(args.cuda_device, args.gpu_power_limit))
         
         # random trial counts
@@ -215,7 +215,7 @@ fi\n
                     # NCU doesn't have to be run multiple times
                     if args.profile_ncu and trial==0:
                         if not args.skip_regular_ncu:
-                            f.write('echo ${{SUDO_PWD}} | sudo -S CUDA_VISIBLE_DEVICES={} {} --log-file {} --csv --set full --clock-control none {}\n'.format(
+                            f.write('CUDA_VISIBLE_DEVICES={} {} --log-file {} --csv --set full --clock-control none {}\n'.format(
                                 args.cuda_device, args.ncu_bin_path, ncu_result_file, ncu_exec_str
                             ))
                         if args.ncu_metrics is not None:
@@ -229,7 +229,7 @@ fi\n
                                 metrics_list += entry
                                 if idx < len(metrics) - 1:
                                     metrics_list += ','
-                            f.write('echo ${{SUDO_PWD}} | sudo -S CUDA_VISIBLE_DEVICES={} {} --log-file {} --csv --clock-control none --metrics {} {}\n'.format(
+                            f.write('CUDA_VISIBLE_DEVICES={} {} --log-file {} --csv --clock-control none --metrics {} {}\n'.format(
                                 args.cuda_device, args.ncu_bin_path, ncu_metrics_result_file, metrics_list, ncu_exec_str
                             ))
                     
@@ -240,12 +240,12 @@ echo "$((duration / 60)) minutes and $((duration % 60)) seconds elapsed."
         
         if args.lock_gpu_clock:
             f.write('''\
-echo ${{SUDO_PWD}} | sudo -S nvidia-smi -i {} -rgc\n
+nvidia-smi -i {} -rgc\n
 '''.format(args.cuda_device))
             
         if args.set_power_limit:
             f.write('''\
-echo ${{SUDO_PWD}} | sudo -S nvidia-smi -i {} -pl 250\n
+nvidia-smi -i {} -pl 250\n
 '''.format(args.cuda_device))
 
 if __name__ == '__main__':

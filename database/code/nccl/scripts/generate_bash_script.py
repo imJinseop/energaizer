@@ -47,7 +47,7 @@ fi\n
             
         if args.lock_gpu_clock:
             f.write('''\
-echo ${{SUDO_PWD}} | sudo -S nvidia-smi -lgc {},{}\n
+nvidia-smi -lgc {},{}\n
 '''.format(args.gpu_clock_freq, args.gpu_clock_freq))
         
         for random in range(args.random_trials):
@@ -71,7 +71,7 @@ fi\n'''.format(args.nccl_save_path, args.nccl_save_subpath, random))
                 
         if args.lock_gpu_clock:
             f.write('''\
-echo ${SUDO_PWD} | sudo -S nvidia-smi -rgc\n
+nvidia-smi -rgc\n
 ''')
                    
         f.write('''

@@ -448,7 +448,7 @@ def main():
 
     # GPU Frequency locking if specified
     if args.lock_gpu_clock:
-        os.system('echo {} | sudo -S nvidia-smi -i {} -lgc {},{}'.format(args.sudo_pwd, args.cuda_device, args.gpu_clock_freq, args.gpu_clock_freq))
+        os.system('nvidia-smi -i {} -lgc {},{}'.format(args.cuda_device, args.gpu_clock_freq, args.gpu_clock_freq))
 
     try:
         if args.ncu:
@@ -512,7 +512,7 @@ def main():
         torch.cuda.empty_cache()
 
     if args.lock_gpu_clock:
-        os.system('echo {} | sudo -S nvidia-smi -i {} -rgc'.format(args.sudo_pwd, args.cuda_device))
+        os.system('nvidia-smi -i {} -rgc'.format(args.cuda_device))
 
 
 if __name__ == '__main__':

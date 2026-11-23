@@ -17,9 +17,9 @@ mkdir -p "./data"
 
 # 1. Generate bash script for data collection
 mkdir -p "./data/raw"
-python3 generate_bash_script_elementwise.py --profile_nvml --nvml_save_path data/raw --workload_csv_path workloads/elementwise_workload.csv --bash_save_path data/run_data_collection.sh --profile_ncu --ncu_save_path data/raw --ncu_bin_path $NCU_BIN --python_bin_path $PYTHON_BIN --cuda_device $CUDA_DEVICE --lock_gpu_clock --gpu_clock_freq 900 --sudo_password $SUDO_PWD
+python3 generate_bash_script_elementwise.py --profile_nvml --nvml_save_path data/raw --workload_csv_path workloads/elementwise_workload.csv --bash_save_path data/run_data_collection.sh --profile_ncu --ncu_save_path data/raw --ncu_bin_path $NCU_BIN --python_bin_path $PYTHON_BIN --cuda_device $CUDA_DEVICE --lock_gpu_clock --gpu_clock_freq 900
 bash data/run_data_collection.sh
-echo $SUDO_PWD | sudo -S chown $USER_ID data/raw/*
+chown $USER_ID data/raw/*
 
 # 2. Parse results
 mkdir -p "./data/parsed"

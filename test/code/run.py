@@ -8,7 +8,7 @@ def main():
     parser = argparse.ArgumentParser()
 
     parser.add_argument('--sudo_pwd', default='', type=str)
-    parser.add_argument('--python_bin_path', default='~/miniconda3/envs/pytorch/bin/python3', type=str)
+    parser.add_argument('--python_bin_path', default='python3', type=str)
 
     parser.add_argument('--cuda_device', default=0, type=int)
     parser.add_argument('--gpu_clock_freq_sweep', default=False, action='store_true')
@@ -80,9 +80,6 @@ def main():
                                 else:
                                     cmd = '{} run_model.py'.format(args.python_bin_path)
 
-                                if len(args.sudo_pwd) > 0:
-                                    cmd += ' --sudo_pwd {}'.format(args.sudo_pwd)
-                                
                                 cmd += ' --cuda_device {}'.format(args.cuda_device)
                                 if f > 0:
                                     cmd += ' --lock_gpu_clock --gpu_clock_freq {}'.format(f)
@@ -115,7 +112,7 @@ def main():
                                     os.system(nvml_cmd)
 
                                 if args.run_ncu:
-                                    ncu_cmd = 'echo {} | sudo -S CUDA_VISIBLE_DEVICES={} '.format(args.sudo_pwd, args.cuda_device)
+                                    ncu_cmd = 'CUDA_VISIBLE_DEVICES={} '.format(args.cuda_device)
                                     ncu_filename = 'ncu_' + filename
                                     ncu_cmd += '/usr/local/cuda/bin/ncu --log-file {} --csv --metrics sm__cycles_elapsed '.format(os.path.join(args.ncu_save_to, ncu_filename)) 
                                     ncu_cmd += cmd

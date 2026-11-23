@@ -1,5 +1,9 @@
 # EnergAIzer ISPASS'26 Artifact
 
+**Fork changes**
+
+The cuBLAS benchmark uses CUDA 13-compatible clock queries for newer NVIDIA GPUs. Collection runs as root in Docker without `sudo`. Use `unused` for the upstream password argument.
+
 Artifact of "EnergAIzer: Fast and Accurate GPU Power Estimation Framework for AI Workloads" (ISPASS'26). 
 
 [Paper](https://arxiv.org/abs/2604.20105)
@@ -57,7 +61,7 @@ conda activate energaizer_env
 
 #### Requirements
 
-If you want to collect your own database from your GPUs, please make sure you have CUDA 12.0+ and Nsight Compute installed, and you have a sudo access to the machine. 
+Collecting a database on your GPUs requires CUDA 12.0+ and Nsight Compute.
 Our data collection was performed in this environment:
 
 - CUDA 12.4

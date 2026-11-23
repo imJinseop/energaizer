@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Define these paths
-PYTHON_BIN="~/miniconda3/envs/pytorch/bin/python3"
+PYTHON_BIN="python3"
 NCU_BIN="/usr/local/cuda/bin/ncu"
 
 # Define these options
@@ -62,7 +62,7 @@ fi
 SUBFOLDER_PATH="${SAVE_DIR}/${SUBFOLDER}"
 
 # Run code
-CMD="${PYTHON_BIN} run.py --sudo_pwd ${PASSWORD} --python_bin_path ${PYTHON_BIN} --cuda_device ${CUDA_DEVICE}"
+CMD="${PYTHON_BIN} run.py --python_bin_path ${PYTHON_BIN} --cuda_device ${CUDA_DEVICE}"
 
 # If GPU_SWEEP
 if [ "$CLOCK_SWEEP" -gt 0 ]; then
@@ -99,7 +99,7 @@ if [ "$PARSE" = true ]; then
     # Change ownership of the subfolder to the specified user
     if [ "$NCU" = true ]; then
         echo "Changing ownership of $SUBFOLDER_PATH to $USER_ID..."
-        echo $PASSWORD | sudo -S chown -R "$USER_ID" "$SUBFOLDER_PATH"
+        chown -R "$USER_ID" "$SUBFOLDER_PATH"
 
         if [ $? -eq 0 ]; then
             echo "Successfully changed ownership of $SUBFOLDER_PATH to $USER_ID"

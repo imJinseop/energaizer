@@ -14,7 +14,7 @@ EnergAIzer collects database for the following kernel types:
 - (Experimental) Collective communication kernels from NCCL
 
 Accordingly, this code provides data collection scripts for three software libraries: cuBLAS, PyTorch, and NCCL. 
-Please make sure you have NVIDIA GPUs (CUDA 12.4+) and Nsight Compute (requires sudo).
+Run the collection scripts as root in Docker with access to NVIDIA GPUs (CUDA 12.4+) and Nsight Compute.
 
 ### cuBLAS
 
@@ -58,11 +58,11 @@ Make sure to check the scripts and set the save path to your desired location.
 A pre-defined script that collects half-precision tensor core GEMM kernels at 900 MHz can be launched with:
 ```bash
 cd cublas
-bash scripts/scripts/run_bf16_tensorcore_gemm.sh [PYTHON_BIN] [NCU_BIN] [SUDO_PWD] [GPU_ID] [USER_ID]
+bash scripts/scripts/run_bf16_tensorcore_gemm.sh "$(command -v python3)" "$(command -v ncu)" unused 0 "$(id -un)"
 ```
 For example, `PYTHON_BIN` can be `~/miniconda3/envs/energaizer_env/bin/python3` and `NCU_BIN` can be `/usr/local/cuda/bin/ncu`.
 Please specifiy `GPU_ID` even if there is a single GPU in your machine, by simply setting it to 0. 
-Provide your `USER_ID` and `SUDO_PWD` to use Nsight Compute. 
+`unused` is a placeholder. The next argument selects GPU 0.
 
 You can modify the script:
 

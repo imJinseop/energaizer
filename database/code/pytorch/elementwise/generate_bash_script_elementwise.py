@@ -68,15 +68,15 @@ mkdir {}\n
             # os.system('echo {} | sudo -S nvidia-smi -i {} -lgc {},{}'.format(args.sudo_password, args.cuda_device, args.gpu_clock_freq, args.gpu_clock_freq))
             # print('echo {} | sudo -S nvidia-smi -i {} -lgc {},{}'.format(args.sudo_password, args.cuda_device, args.gpu_clock_freq, args.gpu_clock_freq))
             f.write('''\
-echo {} | sudo -S nvidia-smi -i {} -lgc {},{}\n
-'''.format(args.sudo_password, args.cuda_device, args.gpu_clock_freq, args.gpu_clock_freq))
+nvidia-smi -i {} -lgc {},{}\n
+'''.format(args.cuda_device, args.gpu_clock_freq, args.gpu_clock_freq))
 
         if args.set_power_limit:
             # os.system('echo {} | sudo -S nvidia-smi -i {} -pl {}'.format(args.sudo_password, args.cuda_device, args.gpu_power_limit))
             # print('echo {} | sudo -S nvidia-smi -i {} -pl {}'.format(args.sudo_password, args.cuda_device, args.gpu_power_limit))
             f.write('''\
-echo {} | sudo -S nvidia-smi -i {} -pl {}\n
-'''.format(args.sudo_password, args.cuda_device, args.gpu_power_limit))
+nvidia-smi -i {} -pl {}\n
+'''.format(args.cuda_device, args.gpu_power_limit))
 
         # Iterate through workloads
         for _, config in workload.iterrows():
@@ -114,7 +114,7 @@ echo {} | sudo -S nvidia-smi -i {} -pl {}\n
             # If NCU, run the code with ncu
             if args.profile_ncu:
                 ncu_log = os.path.join(args.ncu_save_path, 'ncu_' + log_save_prefix + '.csv')
-                ncu_cmd = 'echo {} | sudo -S CUDA_VISIBLE_DEVICES={} {} --log-file {} --csv'.format(args.sudo_password, args.cuda_device, args.ncu_bin_path, ncu_log)
+                ncu_cmd = 'CUDA_VISIBLE_DEVICES={} {} --log-file {} --csv'.format(args.cuda_device, args.ncu_bin_path, ncu_log)
                 ncu_cmd += ' ' + cmd + ' --iterations 1'
                 # print(ncu_cmd)
                 # os.system(ncu_cmd)
@@ -128,7 +128,7 @@ echo {} | sudo -S nvidia-smi -i {} -pl {}\n
                         if idx < len(metrics['metrics']) - 1:
                             metrics_list += ','
                     ncu_metrics_log = os.path.join(args.ncu_save_path, 'metrics_' + log_save_prefix + '.csv')
-                    metrics_cmd = 'echo {} | sudo -S CUDA_VISIBLE_DEVICES={} /usr/local/cuda/bin/ncu --log-file {} --csv --metrics {}'.format(args.sudo_password, args.cuda_device, ncu_metrics_log, metrics_list)
+                    metrics_cmd = 'CUDA_VISIBLE_DEVICES={} /usr/local/cuda/bin/ncu --log-file {} --csv --metrics {}'.format(args.cuda_device, ncu_metrics_log, metrics_list)
                     metrics_cmd += ' ' + cmd + ' --iterations 1'
                     # print(metrics_cmd)
                     # os.system(metrics_cmd)
@@ -139,15 +139,15 @@ echo {} | sudo -S nvidia-smi -i {} -pl {}\n
             # print('echo {} | sudo -S nvidia-smi -i {} -rgc'.format(args.sudo_password, args.cuda_device))
             # os.system('echo {} | sudo -S nvidia-smi -i {} -rgc'.format(args.sudo_password, args.cuda_device))
             f.write('''\
-echo {} | sudo -S nvidia-smi -i {} -rgc\n
-'''.format(args.sudo_password, args.cuda_device))
+nvidia-smi -i {} -rgc\n
+'''.format(args.cuda_device))
 
         if args.set_power_limit:
             # print('echo {} | sudo -S nvidia-smi -i {} -pl 250'.format(args.sudo_password, args.cuda_device))
             # os.system('echo {} | sudo -S nvidia-smi -i {} -pl 250'.format(args.sudo_password, args.cuda_device))
             f.write('''\
-echo {} | sudo -S nvidia-smi -i {} -pl 250\n
-'''.format(args.sudo_password, args.cuda_device))
+nvidia-smi -i {} -pl 250\n
+'''.format(args.cuda_device))
 
 if __name__ == '__main__':
     main()

@@ -42,7 +42,7 @@ def main():
     parser.add_argument('--device', type=int, required=True)
     parser.add_argument('--save_to_voltage', default='supply_voltage.json', type=str)
     parser.add_argument('--save_to_idle_power', default='idle_power.json', type=str)
-    parser.add_argument('--pwd', type=str, required=True)
+    parser.add_argument('--pwd', type=str)
 
     args = parser.parse_args()
 
@@ -55,7 +55,7 @@ def main():
     powers = {}
 
     for f in freq:
-        os.system('echo {} | sudo -S nvidia-smi -i {} -lgc {},{}'.format(args.pwd, args.device, f, f))
+        os.system('nvidia-smi -i {} -lgc {},{}'.format(args.device, f, f))
         os.system('nvidia-smi -q -d VOLTAGE -i {} >> tmp.csv'.format(args.device))
         os.system('nvidia-smi --query-gpu=power.draw -i {} --format=csv,noheader,nounits -f tmp2.csv'.format(args.device))
 
@@ -77,7 +77,7 @@ def main():
         json.dump(powers, f)
     
     # Unlock clock freq
-    os.system('echo {} | sudo -S nvidia-smi -i {} -rgc'.format(args.pwd, args.device))
+    os.system('nvidia-smi -i {} -rgc'.format(args.device))
 
 
 if __name__ == '__main__':

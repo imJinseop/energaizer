@@ -22,7 +22,7 @@ SUBFOLDER_PATH="${SAVE_DIR}/${SUBFOLDER}"
 # Change ownership of the subfolder to the specified user
 if [ "$NCU" = true ]; then
     echo "Changing ownership of $SUBFOLDER_PATH to $USER_ID..."
-    echo $PASSWORD | sudo -S chown -R "$USER_ID" "$SUBFOLDER_PATH"
+    chown -R "$USER_ID" "$SUBFOLDER_PATH"
 
     if [ $? -eq 0 ]; then
         echo "Successfully changed ownership of $SUBFOLDER_PATH to $USER_ID"
