@@ -233,5 +233,8 @@ database/code/libs/
 
 database/code/nccl/scripts/workloads/*.ipynb
 
-# Custom database
-database/code
+/database/code/**/data/
+/database/code/cublas/bin/
+/database/code/cublas/libs/
+/database/code/cublas/scripts/run_*_gemm_collection.sh
+/database/code/nccl/scripts/run_nccl_collection.sh

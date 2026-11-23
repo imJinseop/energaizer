@@ -34,14 +34,18 @@ inline void print_cuda_device_info(int nDevices)
     {
         cudaDeviceProp prop;
         gpuErrchk(cudaGetDeviceProperties(&prop, i));
+        int gpuClockKHz;
+        int memoryClockKHz;
+        gpuErrchk(cudaDeviceGetAttribute(&gpuClockKHz, cudaDevAttrClockRate, i));
+        gpuErrchk(cudaDeviceGetAttribute(&memoryClockKHz, cudaDevAttrMemoryClockRate, i));
         printDeviceTable("[INFO] |", 8); 
         printDeviceTable(i, 3);                  printDeviceTable("|", 1);
         printDeviceTable(prop.name, 24);       printDeviceTable("|", 1);
         printDeviceTable(std::to_string(prop.major)+"."+std::to_string(prop.minor), 4);      printDeviceTable("|", 1);
         printDeviceTable(prop.multiProcessorCount, 4);   printDeviceTable("|", 1);
-        printDeviceTable(prop.clockRate/1000, 11); printDeviceTable("|", 1);
+        printDeviceTable(gpuClockKHz/1000, 11); printDeviceTable("|", 1);
         printDeviceTable(prop.totalGlobalMem/1048576, 14);  printDeviceTable("|", 1);
-        printDeviceTable(2.0*prop.memoryClockRate*(prop.memoryBusWidth/8)/1.0e6, 14);  printDeviceTable("|", 1);
+        printDeviceTable(2.0*memoryClockKHz*(prop.memoryBusWidth/8)/1.0e6, 14);  printDeviceTable("|", 1);
         printDeviceTable("\n", 1);
         std::cout << "[INFO] +---+------------------------+----+----+-----------+--------------+--------------+\n";  
     }
