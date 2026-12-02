@@ -233,8 +233,10 @@ database/code/libs/
 
 database/code/nccl/scripts/workloads/*.ipynb
 
-/database/code/**/data/
-/database/code/cublas/bin/
-/database/code/cublas/libs/
-/database/code/cublas/scripts/run_*_gemm_collection.sh
-/database/code/nccl/scripts/run_nccl_collection.sh
+# custom fork
+database/code/**/data/
+database/code/cublas/bin/
+database/code/cublas/libs/
+database/code/cublas/scripts/run_*_gemm_collection.sh
+database/code/nccl/scripts/run_nccl_collection.sh
+database/code/pytorch/*/tmp_iter[0-9]*.csv
