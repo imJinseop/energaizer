@@ -208,7 +208,13 @@ class nvmlClass {
     void getDevices() {
         for (int i = 0; i < ngpus_; i++){
             nvmlDevice_t device;
-            NVML_RT_CALL(nvmlDeviceGetHandleByIndex(i, &device));
+            // CUDA_VISIBLE_DEVICES renumbers ranks. Resolve the physical NVML GPU by PCI bus.
+            char bus_id[32];
+            if (cudaDeviceGetPCIBusId(bus_id, sizeof(bus_id), i) != cudaSuccess) {
+                std::cerr << "Cannot resolve CUDA device " << i << std::endl;
+                std::exit(EXIT_FAILURE);
+            }
+            NVML_RT_CALL(nvmlDeviceGetHandleByPciBusId(bus_id, &device));
             devices_.push_back(device);
         }
     }

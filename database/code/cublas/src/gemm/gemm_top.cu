@@ -25,7 +25,7 @@ float gemm_cublas(std::string const filename, int dev){
     if(nDevices>0) {std::cout << "[WARN] This program does not currently support Multi-GPU run.\n";}
 
     // Create nvml
-    cudaSetDevice(dev);
+    gpuErrchk(cudaSetDevice(dev));
     std::cout << "[Setting] Using GPU " << dev << "\n";
 
     // std::string const filename = { "data/gpuStats.csv" };

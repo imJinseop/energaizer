@@ -53,6 +53,7 @@ def parse_name_and_get_stats(row, workload_name, folder, op_name, return_nvml=Fa
                 'max_concurrent_block': max_concurrent_block, 'block_size': block_size, 'grid_size': grid_size}
     else:
         return {'batch': batch, 'dim': d, 'time': row['time'], 'energy': row['energy'], \
+                'measurement_duration_s': row.get('measurement_duration_s'), \
                 'avg_freq': row['avg_freq'], 'prec': prec, \
                 'kernel_name': kernel_name, 'elapsed_cycles': elapsed_cycles, 'total_cycles': total_cycles, \
                 'max_concurrent_block': max_concurrent_block, 'block_size': block_size, 'grid_size': grid_size}

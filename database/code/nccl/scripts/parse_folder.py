@@ -87,6 +87,7 @@ def main():
 
                 temp['bus_bandwidth'] = bus_bw_factor * temp['bandwidth']
 
+                temp['measurement_duration_s'] = df.iloc[0].get('measurement_duration_s')
                 summary.append(temp)
 
     with open(args.save_to, "w", newline="") as f:

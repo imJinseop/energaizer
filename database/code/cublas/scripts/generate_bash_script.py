@@ -23,7 +23,7 @@ def main():
     parser.add_argument('--sparsityB', default=0.0, type=float)
     parser.add_argument('--all_transpose_options', default=False, action='store_true')
     parser.add_argument('--transpose_options', type=str, nargs='*')
-    parser.add_argument('--cuda_device', default=0, type=int, help='Single GPU only')
+    parser.add_argument('--cuda_device', required=True, type=int, help='Single GPU only')
     parser.add_argument('--num_trials', default=1, type=int)
     parser.add_argument('--ncu_bin_path', default='/usr/local/cuda/bin/ncu', type=str)
     parser.add_argument('--ncu_metrics', nargs='*', default=None)
@@ -32,6 +32,8 @@ def main():
     parser.add_argument('--set_power_limit', default=False, action='store_true')
     parser.add_argument('--gpu_power_limit', default=250, type=int)
     args = parser.parse_args()
+    if args.cuda_device < 0:
+        parser.error("--cuda_device must be a non-negative GPU index")
 
     # Read csv file with configurations for workload to benchmark
     workload = pd.read_csv(args.workload_csv_path)
@@ -58,6 +60,7 @@ from_cli=("$@")
 SUDO_PWD=${from_cli[0]}\n
 ''')
         
+        device = args.cuda_device
         if args.profile_nvml:
             f.write('''\
 NVML_FOLDER="{}"
@@ -77,12 +80,12 @@ fi\n
         if args.lock_gpu_clock:
             f.write('''\
 nvidia-smi -i {} -lgc {},{}\n
-'''.format(args.cuda_device, args.gpu_clock_freq, args.gpu_clock_freq))
+'''.format(device, args.gpu_clock_freq, args.gpu_clock_freq))
             
         if args.set_power_limit:
             f.write('''\
 nvidia-smi -i {} -pl {}\n
-'''.format(args.cuda_device, args.gpu_power_limit))
+'''.format(device, args.gpu_power_limit))
         
         # random trial counts
         sparsity_encountered = []
@@ -179,7 +182,7 @@ fi\n
                         exec_str += '-C '
                     exec_str += '-M {} -A {} '.format(precM, precA)
                     # exec_str += '--sparsityA {} --sparsityB {} '.format(sparsityA, sparsityB)
-                    exec_str += '--device {} '.format(args.cuda_device)
+                    exec_str += '--device {} '.format(device)
                         
                     if trn == 'nn':
                         exec_str = exec_str
@@ -209,14 +212,13 @@ fi\n
                         'False' if (args.use_sgemm or not tensorcore) else 'True', 0
                     )
 
-                    if args.profile_nvml:
-                        f.write('CUDA_VISIBLE_DEVICES={} {}\n'.format(args.cuda_device, nvml_exec_str))
-                    
+                    commands = [nvml_exec_str] if args.profile_nvml else []
+
                     # NCU doesn't have to be run multiple times
                     if args.profile_ncu and trial==0:
                         if not args.skip_regular_ncu:
-                            f.write('CUDA_VISIBLE_DEVICES={} {} --log-file {} --csv --set full --clock-control none {}\n'.format(
-                                args.cuda_device, args.ncu_bin_path, ncu_result_file, ncu_exec_str
+                            commands.append('{} --log-file {} --csv --set full --clock-control none {}'.format(
+                                args.ncu_bin_path, ncu_result_file, ncu_exec_str
                             ))
                         if args.ncu_metrics is not None:
                             ncu_metrics_result_file = '{}/metrics_{}_{}_{}_{}_{}_{}_{}_{}_{}_{}.csv'.format(
@@ -229,10 +231,15 @@ fi\n
                                 metrics_list += entry
                                 if idx < len(metrics) - 1:
                                     metrics_list += ','
-                            f.write('CUDA_VISIBLE_DEVICES={} {} --log-file {} --csv --clock-control none --metrics {} {}\n'.format(
-                                args.cuda_device, args.ncu_bin_path, ncu_metrics_result_file, metrics_list, ncu_exec_str
+                            commands.append('{} --log-file {} --csv --clock-control none --metrics {} {}'.format(
+                                args.ncu_bin_path, ncu_metrics_result_file, metrics_list, ncu_exec_str
                             ))
                     
+                    if args.profile_nvml:
+                        f.write(f'python3 ../collection_time.py "{nvml_result_file}" ' + ' --then '.join(commands) + '\n')
+                    else:
+                        f.writelines(command + '\n' for command in commands)
+
         f.write('''
 duration=$SECONDS
 echo "$((duration / 60)) minutes and $((duration % 60)) seconds elapsed."
@@ -241,12 +248,12 @@ echo "$((duration / 60)) minutes and $((duration % 60)) seconds elapsed."
         if args.lock_gpu_clock:
             f.write('''\
 nvidia-smi -i {} -rgc\n
-'''.format(args.cuda_device))
+'''.format(device))
             
         if args.set_power_limit:
             f.write('''\
 nvidia-smi -i {} -pl 250\n
-'''.format(args.cuda_device))
+'''.format(device))
 
 if __name__ == '__main__':
     main()

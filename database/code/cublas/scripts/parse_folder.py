@@ -112,6 +112,7 @@ def main():
                         temp['avg_temp'] = temperature
                         temp['avg_freq'] = freq
 
+                    temp['measurement_duration_s'] = df.iloc[0].get('measurement_duration_s')
                     summary.append(temp)
 
     # Dump summary to a csv file

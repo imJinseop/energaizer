@@ -27,7 +27,7 @@ def main():
     parser.add_argument('--python_bin', type=str, default='python3', required=False)
 
     # GPU Setting
-    parser.add_argument('--cuda_device', default=0, type=int, help='Single GPU only')
+    parser.add_argument('--cuda_device', required=True, type=int, help='Single GPU only')
     parser.add_argument('--lock_gpu_clock', default=False, action='store_true')
     parser.add_argument('--gpu_clock_freq', default=1410, type=int, help='gpu clock frequency to be locked in MHz')
     parser.add_argument('--set_power_limit', default=False, action='store_true')
@@ -35,6 +35,8 @@ def main():
     parser.add_argument('--sudo_password', type=str)
 
     args = parser.parse_args()
+    if args.cuda_device < 0:
+        parser.error("--cuda_device must be a non-negative GPU index")
 
     workload = pd.read_csv(args.workload_csv_path)
 
@@ -49,6 +51,7 @@ def main():
                 metrics.extend(_metrics)
 
     with open(args.bash_save_path, 'w') as f:
+        device = args.cuda_device
 
         # Check if nvml folder exists
         if not os.path.exists(args.nvml_save_path):
@@ -68,18 +71,14 @@ mkdir {}\n
 
         # Lock clock / power limit if the option is given
         if args.lock_gpu_clock:
-            # os.system('echo {} | sudo -S nvidia-smi -i {} -lgc {},{}'.format(args.sudo_password, args.cuda_device, args.gpu_clock_freq, args.gpu_clock_freq))
-            # print('echo {} | sudo -S nvidia-smi -i {} -lgc {},{}'.format(args.sudo_password, args.cuda_device, args.gpu_clock_freq, args.gpu_clock_freq))
             f.write('''\
 nvidia-smi -i {} -lgc {},{}\n
-'''.format(args.cuda_device, args.gpu_clock_freq, args.gpu_clock_freq))
+'''.format(device, args.gpu_clock_freq, args.gpu_clock_freq))
 
         if args.set_power_limit:
-            # os.system('echo {} | sudo -S nvidia-smi -i {} -pl {}'.format(args.sudo_password, args.cuda_device, args.gpu_power_limit))
-            # print('echo {} | sudo -S nvidia-smi -i {} -pl {}'.format(args.sudo_password, args.cuda_device, args.gpu_power_limit))
             f.write('''\
 nvidia-smi -i {} -pl {}\n
-'''.format(args.cuda_device, args.gpu_power_limit))
+'''.format(device, args.gpu_power_limit))
         
         # Iterate through workloads
         for _, config in workload.iterrows():
@@ -87,7 +86,7 @@ nvidia-smi -i {} -pl {}\n
             # Compose python instruction
             cmd = '{} pytorch_sdpa_benchmark.py'.format(args.python_bin)
             # cmd += ' --iterations {}'.format(args.iterations)
-            cmd += ' --cuda_device {}'.format(args.cuda_device)
+            cmd += ' --cuda_device {}'.format(device)
             cmd += ' --precision {}'.format(config['precision'])
             cmd += ' --sdpa_backend {}'.format(config['backend'])
             cmd += ' --sdpa_batch_size {}'.format(config['sdpa_batch_size'])
@@ -117,21 +116,22 @@ nvidia-smi -i {} -pl {}\n
                                                                         'decode' if config['sdpa_decoding_phase'] else 'prefill', \
                                                                         'gqa' if config['sdpa_gqa'] else 'normal')
 
+            commands = []
             # If NVML, run the code with nvml
             if args.profile_nvml:
-                nvml_cmd = 'CUDA_VISIBLE_DEVICES={} '.format(args.cuda_device) + cmd + ' --nvml_save_to {}'.format(os.path.join(args.nvml_save_path, log_save_prefix)) + ' --nvml_poll_clock' + ' --iterations -1'
+                nvml_cmd = cmd + ' --nvml_save_to {}'.format(os.path.join(args.nvml_save_path, log_save_prefix)) + ' --nvml_poll_clock' + ' --iterations -1'
                 # print(nvml_cmd)
                 # os.system(nvml_cmd)
-                f.write(nvml_cmd+'\n')
+                commands.append(nvml_cmd)
 
             # If NCU, run the code with ncu
             if args.profile_ncu:
                 ncu_log = os.path.join(args.ncu_save_path, 'ncu_' + log_save_prefix + '.csv')
-                ncu_cmd = 'CUDA_VISIBLE_DEVICES={} {} --log-file {} --csv'.format(args.cuda_device, args.ncu_bin_path, ncu_log)
+                ncu_cmd = '{} --log-file {} --csv'.format(args.ncu_bin_path, ncu_log)
                 ncu_cmd += ' ' + cmd + ' --iterations 1'
                 # print(ncu_cmd)
                 # os.system(ncu_cmd)
-                f.write(ncu_cmd+'\n')
+                commands.append(ncu_cmd)
 
                 # If NCU + metrics, run the code
                 if args.ncu_metrics is not None:
@@ -141,26 +141,28 @@ nvidia-smi -i {} -pl {}\n
                         if idx < len(metrics) - 1:
                             metrics_list += ','
                     ncu_metrics_log = os.path.join(args.ncu_save_path, 'metrics_' + log_save_prefix + '.csv')
-                    metrics_cmd = 'CUDA_VISIBLE_DEVICES={} {} --log-file {} --csv --metrics {}'.format(args.cuda_device, args.ncu_bin_path, ncu_metrics_log, metrics_list)
+                    metrics_cmd = '{} --log-file {} --csv --metrics {}'.format(args.ncu_bin_path, ncu_metrics_log, metrics_list)
                     metrics_cmd += ' ' + cmd + ' --iterations 1'
                     # print(metrics_cmd)
                     # os.system(metrics_cmd)
-                    f.write(metrics_cmd+'\n')
+                    commands.append(metrics_cmd)
+
+            if args.profile_nvml:
+                prefix = os.path.join(args.nvml_save_path, log_save_prefix)
+                f.write(f'python3 ../../collection_time.py "{prefix}" ' + ' --then '.join(commands) + '\n')
+            else:
+                f.writelines(command + '\n' for command in commands)
 
         # Exit
         if args.lock_gpu_clock:
-            # print('echo {} | sudo -S nvidia-smi -i {} -rgc'.format(args.sudo_password, args.cuda_device))
-            # os.system('echo {} | sudo -S nvidia-smi -i {} -rgc'.format(args.sudo_password, args.cuda_device))
             f.write('''\
 nvidia-smi -i {} -rgc\n
-'''.format(args.cuda_device))
+'''.format(device))
             
         if args.set_power_limit:
-            # print('echo {} | sudo -S nvidia-smi -i {} -pl 250'.format(args.sudo_password, args.cuda_device))
-            # os.system('echo {} | sudo -S nvidia-smi -i {} -pl 250'.format(args.sudo_password, args.cuda_device))
             f.write('''\
 nvidia-smi -i {} -pl 250\n
-'''.format(args.cuda_device))
+'''.format(device))
 
 if __name__ == '__main__':
     main()

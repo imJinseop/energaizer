@@ -52,11 +52,13 @@ def main():
                     # NVML
                     iter_str = [x for x in fields if 'iter' in x][0]
                     iter = eval(iter_str[4:])
-                    energy, time, freq = get_energy(pd.read_csv(filepath), n_gpus=1)
+                    df = pd.read_csv(filepath)
+                    energy, time, freq = get_energy(df, n_gpus=1)
                     temp = {'workload': str(file), \
                             'energy': energy[0] / iter, \
                             'time': time / iter * 1000., \
                             'avg_freq': freq[0]}
+                    temp['measurement_duration_s'] = df.iloc[0].get('measurement_duration_s')
                     if ((not args.drop_short_recording) or (time > 5)) and ((not args.drop_long_recording) or (time < 40)):
                         nvml_summary.append(temp)
     

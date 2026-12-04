@@ -96,7 +96,7 @@ int main(int argc, char *argv[])
             .metavar("STRDBATCH");
         program.add_argument("--device")
             .help("Device ID to be used - this program only supports single-GPU run. Should specify the GPU ID (0~#GPU-1) to be used.")
-            .default_value(0)
+            .required()
             .metavar("DEVICE")
             .scan<'i', int>();
         program.add_argument("--fp16_accumulate_in_fp32")

@@ -142,7 +142,7 @@ def main():
     parser = argparse.ArgumentParser()
 
     # NVML
-    parser.add_argument('--cuda_device', default=0, type=int)
+    parser.add_argument('--cuda_device', required=True, type=int)
     parser.add_argument('--iterations', default=1000, type=int)
     parser.add_argument('--nvml_save_to', default='tmp', type=str)
     parser.add_argument('--nvml_update_period', type=float, default=0.01, help='nvml update interval in s')
@@ -158,8 +158,11 @@ def main():
     parser.add_argument('--workload_op', type=str, help='specific function within the type (e.g., pointwise_mul)', required=True)
 
     args = parser.parse_args()
+    if args.cuda_device < 0:
+        parser.error("--cuda_device must be a non-negative GPU index")
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    torch.cuda.set_device(args.cuda_device)
+    device = torch.device("cuda", args.cuda_device)
     # dtype = torch.float16 if args.precision == 'fp16' else torch.float32
     if args.precision == 'fp16':
         dtype = torch.float16

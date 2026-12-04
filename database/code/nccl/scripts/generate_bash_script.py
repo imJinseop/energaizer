@@ -12,6 +12,7 @@ def main():
     parser.add_argument('--bash_save_path', required=True)
     parser.add_argument('--nccl_save_path', required=True)
     parser.add_argument('--nccl_save_subpath', required=True)
+    parser.add_argument('--cuda_device', type=int, required=True, help='First physical GPU index')
     parser.add_argument('--n_gpus', default=2, type=int)
     parser.add_argument('--random_trials', default=1, type=int)
     parser.add_argument('--blocking', default=False, action='store_true')
@@ -19,6 +20,11 @@ def main():
     parser.add_argument('--gpu_clock_freq', default=1410, type=int, help='gpu clock frequency to be locked in MHz')
 
     args = parser.parse_args()
+    if args.cuda_device < 0:
+        parser.error("--cuda_device must be a non-negative GPU index")
+
+    if args.n_gpus < 1:
+        parser.error('--n_gpus must be positive')
 
     # Workload csv file should define:
     # - torch.distributed operation type
@@ -45,9 +51,11 @@ mkdir $NCCL_FOLDER
 fi\n
 '''.format(args.nccl_save_path))
             
+        devices = ','.join(str(args.cuda_device + i) for i in range(args.n_gpus))
+        f.write(f'export CUDA_VISIBLE_DEVICES={devices}\n')
         if args.lock_gpu_clock:
             f.write('''\
-nvidia-smi -lgc {},{}\n
+nvidia-smi -i "$CUDA_VISIBLE_DEVICES" -lgc {},{}\n
 '''.format(args.gpu_clock_freq, args.gpu_clock_freq))
         
         for random in range(args.random_trials):
@@ -67,11 +75,12 @@ fi\n'''.format(args.nccl_save_path, args.nccl_save_subpath, random))
 
                 result_file = '{}/{}_{}/op_{}_root_{}_size_{}_iter_{}_inplace_{}.csv'.format(args.nccl_save_path, args.nccl_save_subpath, random, \
                                                                                              op, root, size, iter, in_place)
+                f.write(f'python3 ../collection_time.py "{result_file}" ')
                 f.write('./build/{}_perf -g {} -b {} -e {} -f 2 -n {} -r {} -F {} -I {} -z {}\n'.format(op, args.n_gpus, size, size, iter, root, result_file, 1 if in_place else 0, 1 if args.blocking else 0))
                 
         if args.lock_gpu_clock:
             f.write('''\
-nvidia-smi -rgc\n
+nvidia-smi -i "$CUDA_VISIBLE_DEVICES" -rgc\n
 ''')
                    
         f.write('''

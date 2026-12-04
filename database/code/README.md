@@ -61,8 +61,12 @@ cd cublas
 bash scripts/scripts/run_bf16_tensorcore_gemm.sh "$(command -v python3)" "$(command -v ncu)" unused 0 "$(id -un)"
 ```
 For example, `PYTHON_BIN` can be `~/miniconda3/envs/energaizer_env/bin/python3` and `NCU_BIN` can be `/usr/local/cuda/bin/ncu`.
-Please specifiy `GPU_ID` even if there is a single GPU in your machine, by simply setting it to 0. 
-`unused` is a placeholder. The next argument selects GPU 0.
+The fourth argument is the required physical GPU index, including on a
+single-GPU system. The example explicitly selects GPU 0. The third argument
+is a placeholder. Pass `--cuda_device INDEX` to the Python generators and
+standalone PyTorch benchmarks. Run them with the original GPU enumeration
+so CUDA, NVML and nvidia-smi use the same physical index. Regenerate collection
+scripts when changing devices.
 
 You can modify the script:
 
@@ -118,9 +122,9 @@ bash scripts/run.sh [PYTHON_BIN] [NCU_BIN] [SUDO_PWD] [GPU_ID] [USER_ID]
 An example script to collect collective communication kernels is:
 ```bash
 cd nccl
-bash scripts/scripts/run.sh [SUDO_PWD] [NUM_GPUs]
+bash scripts/scripts/run.sh [SUDO_PWD] [NUM_GPUs] [FIRST_GPU_ID]
 ```
-Note that the benchmarking script will use GPUs 0, ..., (NUM_GPUs-1).
+NCCL uses NUM_GPUs consecutive devices starting at FIRST_GPU_ID. For example, 2 GPUs starting at index 3 selects GPUs 3 and 4.
 Also, Nsight Compute profiling is **not** supported for NCCL kernels in the current codebase. 
 
 Please check `nccl/src` for how the workload sizes (in bytes) are defined for send and receive operations. 

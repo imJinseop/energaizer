@@ -102,6 +102,7 @@ def collect_time_energy(df, col_list):
     time_dict = {}
     energy_dict = {}
     freq_dict = {}
+    duration_dict = {}
     for config in col_list:
         if ('trn' in list(df.columns)) and ('batch' in list(df.columns)):
             
@@ -172,7 +173,10 @@ def collect_time_energy(df, col_list):
             energy_dict[k] = df_slice['energy_per_iter'].values
             freq_dict[k] = df_slice['avg_freq'].values
 
-    return time_dict, energy_dict, freq_dict
+        if 'measurement_duration_s' in df_slice:
+            duration_dict[k] = df_slice['measurement_duration_s'].sum(skipna=False)
+
+    return time_dict, energy_dict, freq_dict, duration_dict
 
 def get_all_config_list(fields=[], col_list=None):
     """

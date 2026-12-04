@@ -87,6 +87,7 @@ def parse_name_and_get_stats(row, workload_name, folder, return_nvml=False):
                 'portion_of_gemm_cycles': portion_of_gemm_cycles}
     else:
         return {'b': batch, 'm': m, 'c': c, 'hw': hw, 'rs': rs, 'stride': stride, 'padding': padding, 'time': row['time'], 'energy': row['energy'], \
+                'measurement_duration_s': row.get('measurement_duration_s'), \
                 'avg_freq': row['avg_freq'], 'prec': prec, \
                 'kernel_name': kernel_name, 'elapsed_cycles': elapsed_cycles, \
                 'max_concurrent_block': max_concurrent_block, 'block_size': block_size, 'grid_size': grid_size, \

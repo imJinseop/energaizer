@@ -15,7 +15,7 @@ def energy_ncu_join(energy_csv, ncu_csv, gemm_mode, ncu_key_to_keep):
     if 'batch' in list(df.columns):
         df['batch'] = df['batch'].fillna(1)
     col_list = get_unique_configurations(df)
-    time_dict, energy_dict, freq_dict = collect_time_energy(df, col_list)
+    time_dict, energy_dict, freq_dict, duration_dict = collect_time_energy(df, col_list)
     # print(time_dict)
 
     ncu_df = convert_to_dataframe(ncu_csv)
@@ -25,7 +25,7 @@ def energy_ncu_join(energy_csv, ncu_csv, gemm_mode, ncu_key_to_keep):
     keys = ncu_df.columns.tolist()
     for item in ncu_key_to_keep:
         keys.remove(item)
-    ncu_df.drop(columns=keys, axis=1, inplace=True)
+    ncu_df.drop(columns=keys, inplace=True)
 
     for key, value in energy_dict.items():
         # print(value)
@@ -72,7 +72,7 @@ def energy_ncu_join(energy_csv, ncu_csv, gemm_mode, ncu_key_to_keep):
             initOption = int(keyparse[8][10:])
             numIter = int(keyparse[9][7:])
 
-        ncu_df.loc[(ncu_df['gemm'].isin(gemm_mode)) & \
+        match = (ncu_df['gemm'].isin(gemm_mode)) & \
             (ncu_df['dimM'] == M) & \
             (ncu_df['dimN'] == N) & \
             (ncu_df['dimK'] == K) & \
@@ -80,28 +80,12 @@ def energy_ncu_join(energy_csv, ncu_csv, gemm_mode, ncu_key_to_keep):
             (ncu_df['precM'] == precM) & \
             (ncu_df['precA'] == precA) & \
             (ncu_df['useTensorCore'] == eval(useTensorCore)) & \
-            (ncu_df['batch'] == batch), 'energy'] = np.asarray(value).mean()
-        
-        ncu_df.loc[(ncu_df['gemm'].isin(gemm_mode)) & \
-            (ncu_df['dimM'] == M) & \
-            (ncu_df['dimN'] == N) & \
-            (ncu_df['dimK'] == K) & \
-            (ncu_df['trans'] == trn) & \
-            (ncu_df['precM'] == precM) & \
-            (ncu_df['precA'] == precA) & \
-            (ncu_df['useTensorCore'] == eval(useTensorCore)) & \
-            (ncu_df['batch'] == batch), 'time'] = np.asarray(time_dict[key]).mean()
-        
-        ncu_df.loc[(ncu_df['gemm'].isin(gemm_mode)) & \
-            (ncu_df['dimM'] == M) & \
-            (ncu_df['dimN'] == N) & \
-            (ncu_df['dimK'] == K) & \
-            (ncu_df['trans'] == trn) & \
-            (ncu_df['precM'] == precM) & \
-            (ncu_df['precA'] == precA) & \
-            (ncu_df['useTensorCore'] == eval(useTensorCore)) & \
-            (ncu_df['batch'] == batch), 'avg_freq'] = np.asarray(freq_dict[key]).mean()
-    
+            (ncu_df['batch'] == batch)
+        ncu_df.loc[match, 'energy'] = np.asarray(value).mean()
+        ncu_df.loc[match, 'time'] = np.asarray(time_dict[key]).mean()
+        ncu_df.loc[match, 'avg_freq'] = np.asarray(freq_dict[key]).mean()
+        ncu_df.loc[match, 'measurement_duration_s'] = duration_dict.get(key, np.nan)
+
     # ncu_df.to_csv(save_to, index=False)
     # if time/energy are empty, drop them
     ncu_df = ncu_df.loc[(ncu_df['time'] > 0) & (ncu_df['energy'] > 0)]
@@ -247,9 +231,10 @@ def generate_lut_from_nvml_only(energy_csv_paths, save_to):
 
     # print(list(new_df.columns))
     new_df = new_df.rename(columns={'trn': 'trans'})
-    new_df['energy'] = 0
-    new_df['time'] = 0
-    new_df['avg_freq'] = 0
+    new_df['energy'] = 0.0
+    new_df['time'] = 0.0
+    new_df['avg_freq'] = 0.0
+    new_df['measurement_duration_s'] = np.nan
     # print(list(new_df.columns))
 
     # print(_fields)
@@ -268,6 +253,8 @@ def generate_lut_from_nvml_only(energy_csv_paths, save_to):
                               (df['initOption'] == row['initOption']) & \
                               (df['numIter'] == row['numIter'])]
             
+            if 'measurement_duration_s' in df_slice:
+                new_df.at[idx, 'measurement_duration_s'] = df_slice['measurement_duration_s'].sum(skipna=False)
             time = np.asarray(df_slice['time_per_iter'].values).mean()
             energy = np.asarray(df_slice['energy_per_iter'].values).mean()
 
